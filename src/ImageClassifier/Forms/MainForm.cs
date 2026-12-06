@@ -310,7 +310,7 @@ public class MainForm : Form
         var batchHeaderPanel = new Panel { Dock = DockStyle.Fill };
         var lblBatchHeader = new Label
         {
-            Text = "Tahmin Listesi / Klasör Toplu Tahmin Sonuçları",
+            Text = "Tahmin Listesi ve Toplu Sonuçlar",
             Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
             ForeColor = Color.FromArgb(15, 23, 42),
             Dock = DockStyle.Left,
@@ -320,13 +320,13 @@ public class MainForm : Form
 
         var btnQuickBatch = new Button
         {
-            Text = "Örnek Klasörü Toplu Test Et",
+            Text = "Örnek Klasörü Test Et",
             Dock = DockStyle.Right,
-            Width = 182,
+            Width = 180,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(243, 232, 255),
             ForeColor = Color.FromArgb(107, 33, 168),
-            Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 8.25f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
         btnQuickBatch.FlatAppearance.BorderColor = Color.FromArgb(216, 180, 254);
@@ -366,9 +366,9 @@ public class MainForm : Form
 
         _btnLoadCustomModel = new Button
         {
-            Text = "Model Dosyası Seç (.zip)",
+            Text = "Model Seç (.zip)",
             Dock = DockStyle.Right,
-            Width = 158,
+            Width = 132,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(51, 65, 85),
             ForeColor = Color.White,
@@ -382,7 +382,7 @@ public class MainForm : Form
         _lblDatasetSummary = new Label
         {
             Text = "Veri Seti: Yükleniyor...",
-            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
             ForeColor = Color.FromArgb(15, 23, 42),
             Dock = DockStyle.Top,
             Height = 24,
@@ -471,6 +471,7 @@ public class MainForm : Form
 
             DisplayImageInPreview(imagePath);
             RenderPredictionDetails(result);
+            SyncSampleDropdownSelection(imagePath);
 
             if (appendToHistory)
             {
@@ -513,6 +514,7 @@ public class MainForm : Form
             {
                 DisplayImageInPreview(batchResults[0].ImagePath);
                 RenderPredictionDetails(batchResults[0]);
+                SyncSampleDropdownSelection(batchResults[0].ImagePath);
             }
 
             var catCount = _classifier.GetDatasetSummary().Count;
@@ -734,8 +736,8 @@ public class MainForm : Form
     {
         _lblPredictedCategory.Text = $"Tahmin Edilen Kategori: {result.PredictedDisplayName}";
         _lblConfidenceDetail.Text =
-            $"Güven Skoru (Olasılık): %{result.TopConfidencePercent:F1}    |    " +
-            $"Çıkarım Süresi: {result.InferenceTimeMs} ms    |    Saat: {result.Timestamp:HH:mm:ss}";
+            $"Güven Skoru: %{result.TopConfidencePercent:F1}   |   " +
+            $"Çıkarım Süresi: {result.InferenceTimeMs} ms   |   Saat: {result.Timestamp:HH:mm:ss}";
 
         // Tüm sınıfların olasılık çubuklarını oluştur
         _scoresContainer.SuspendLayout();
@@ -875,6 +877,16 @@ public class MainForm : Form
         _suppressSampleComboEvent = false;
     }
 
+    private void SyncSampleDropdownSelection(string imagePath)
+    {
+        int matchIdx = Array.FindIndex(_sampleFiles, f =>
+            string.Equals(Path.GetFileName(f), Path.GetFileName(imagePath), StringComparison.OrdinalIgnoreCase));
+
+        _suppressSampleComboEvent = true;
+        _cmbQuickSamples.SelectedIndex = matchIdx >= 0 ? matchIdx + 1 : 0;
+        _suppressSampleComboEvent = false;
+    }
+
     private void RefreshDatasetSummaryLabels()
     {
         var summary = _classifier.GetDatasetSummary();
@@ -885,8 +897,8 @@ public class MainForm : Form
         else
         {
             int total = summary.Sum(s => s.ImageCount);
-            string cats = string.Join(", ", summary.Select(s => $"{s.DisplayName} ({s.ImageCount})"));
-            _lblDatasetSummary.Text = $"Veri Seti ({summary.Count} Kategori, {total} Görüntü): {cats}";
+            string cats = string.Join(" · ", summary.Select(s => $"{s.DisplayName}:{s.ImageCount}"));
+            _lblDatasetSummary.Text = $"Eğitim Kümesi ({total}): {cats}";
         }
 
         bool exists = File.Exists(_classifier.ModelFilePath);
@@ -993,11 +1005,11 @@ public class MainForm : Form
         };
         grid.RowTemplate.Height = 26;
 
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColNo", HeaderText = "#", FillWeight = 11 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColFile", HeaderText = "Dosya Adı", FillWeight = 39 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColNo", HeaderText = "#", FillWeight = 10 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColFile", HeaderText = "Dosya Adı", FillWeight = 37 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColPred", HeaderText = "Tahmin Edilen", FillWeight = 22 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColConf", HeaderText = "Güven Skoru", FillWeight = 16 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColTime", HeaderText = "Süre", FillWeight = 12 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColConf", HeaderText = "Güven (%)", FillWeight = 18 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColTime", HeaderText = "Süre", FillWeight = 13 });
 
         return grid;
     }
